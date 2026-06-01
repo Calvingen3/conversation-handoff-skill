@@ -1,0 +1,19 @@
+# OpenClaw Adapter
+
+## Install
+
+If OpenClaw supports local skills, copy:
+
+```text
+skill/conversation-handoff/
+```
+
+into the configured local skills directory.
+
+If it does not, attach or reference `skill/conversation-handoff/SKILL.md` as an instruction document, and keep `references/` available next to it.
+
+## Notes
+
+- Do not rely on `agents/openai.yaml`; it is OpenAI/Codex UI metadata.
+- The portable contract is `SKILL.md`, `references/`, and `scripts/check_handoff.py`.
+- Generated handoff files belong in the active project under `handoff/<workstream-slug>/`.

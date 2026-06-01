@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Validate generated conversation handoff Markdown files."""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+
+REQUIRED_SECTIONS = [
+    "# Conversation Handoff",
+    "## Handoff Identity",
+    "## 新对话使用方式",
+    "## 启动必读",
+    "## 按需参考",
+    "## 建议新对话开场 Prompt",
+]
+
+SECRET_PATTERNS = [
+    r"(?i)\bapi[_-]?key\b\s*[:=]",
+    r"(?i)\btoken\b\s*[:=]",
+    r"(?i)\bcookie\b\s*[:=]",
+    r"(?i)\bpassword\b\s*[:=]",
+    r"(?i)\bsecret\b\s*[:=]",
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    r"(?m)^\.env\b",
+]
+
+UNSAFE_INSTRUCTIONS = [
+    r"(?i)read\s+all\s+.*handoff",
+    r"(?i)summarize\s+all\s+.*handoff",
+    r"(?i)(newest|latest|most recent)\s+handoff",
+    r"读取\s*handoff/\s*目录下\s*所有",
+    r"总结\s*handoff/\s*目录下\s*所有",
+    r"最新\s*handoff",
+]
+
+
+def section_between(text: str, start: str, end: str) -> str:
+    start_index = text.find(start)
+    if start_index == -1:
+        return ""
+    start_index += len(start)
+    if not end:
+        return text[start_index:]
+    end_index = text.find(end, start_index)
+    if end_index == -1:
+        return text[start_index:]
+    return text[start_index:end_index]
+
+
+def check(path: Path, max_startup_chars: int) -> list[str]:
+    text = path.read_text(encoding="utf-8")
+    errors: list[str] = []
+
+    for section in REQUIRED_SECTIONS:
+        if section not in text:
+            errors.append(f"missing required section: {section}")
+
+    placeholders = sorted(set(re.findall(r"\{\{[^}]+\}\}", text)))
+    if placeholders:
+        errors.append("unreplaced template variables: " + ", ".join(placeholders))
+
+    for pattern in SECRET_PATTERNS:
+        if re.search(pattern, text):
+            errors.append(f"possible secret pattern found: {pattern}")
+
+    for pattern in UNSAFE_INSTRUCTIONS:
+        if re.search(pattern, text):
+            errors.append(f"unsafe handoff instruction found: {pattern}")
+
+    startup = section_between(text, "## 启动必读", "## 按需参考").strip()
+    if startup and len(startup) > max_startup_chars:
+        errors.append(
+            f"启动必读 is too long: {len(startup)} chars > {max_startup_chars}"
+        )
+
+    prompt = section_between(text, "## 建议新对话开场 Prompt", "").strip()
+    if prompt and "只读取“启动必读”部分" not in prompt:
+        errors.append("new-conversation prompt must tell the next agent to read 启动必读 first")
+    if prompt and "不要读取 handoff/ 目录下其他工作流文件" not in prompt:
+        errors.append("new-conversation prompt must forbid reading other handoff workstreams")
+
+    return errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("handoff_file", type=Path)
+    parser.add_argument("--max-startup-chars", type=int, default=2000)
+    args = parser.parse_args()
+
+    if not args.handoff_file.is_file():
+        print(f"ERROR: file not found: {args.handoff_file}", file=sys.stderr)
+        return 2
+
+    errors = check(args.handoff_file, args.max_startup_chars)
+    if errors:
+        for error in errors:
+            print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+
+    print("PASS handoff validation")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
