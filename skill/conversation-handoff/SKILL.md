@@ -29,6 +29,18 @@ If the user has named the next task, or if a long-task preflight check triggered
 
 If the user did not name the next task, omit `Next-task risk`.
 
+## Health Check Gate
+
+Do not create the handoff file in the same response as the first health check.
+
+After outputting `Conversation Health` and any applicable `Next-task risk`, stop and ask the user whether to continue:
+
+```text
+是否继续生成 role-first handoff？
+```
+
+Only continue to role selection and handoff generation after the user confirms. If the user only asked to check health, answer with the health report and do not proceed.
+
 ## Role Selection
 
 1. Identify candidate long-term roles.
@@ -55,28 +67,30 @@ If the user did not name the next task, omit `Next-task risk`.
 ## Workflow
 
 1. Run Conversation Health Check.
-2. Identify or confirm the primary role.
-3. Confirm the project root.
+2. Stop and ask whether to continue with role-first handoff generation.
+3. Continue only after the user confirms.
+4. Identify or confirm the primary role.
+5. Confirm the project root.
    - Default to the current working directory.
    - If the current directory is not the project root, infer the nearest practical project folder and mention the assumption.
-4. Create the output directory:
+6. Create the output directory:
 
 ```text
 handoff/<primary-role-slug>/
 ```
 
-5. Create the handoff file:
+7. Create the handoff file:
 
 ```text
 handoff/<primary-role-slug>/YYYY-MM-DD-<primary-role-slug>-handoff.md
 ```
 
-6. Use `references/handoff-template.md` as the required structure.
-7. Keep `启动必读` focused on the primary role. Target 1200-2200 Chinese characters and keep detailed history under `按需参考`.
-8. Include reusable `经验卡片`, not raw chat logs.
-9. Include the exact copy-ready new-conversation prompt at the end.
-10. Run `scripts/check_handoff.py <handoff-file>` when local command execution is available.
-11. Final response must include:
+8. Use `references/handoff-template.md` as the required structure.
+9. Keep `启动必读` focused on the primary role. Target 1200-2200 Chinese characters and keep detailed history under `按需参考`.
+10. Include reusable `经验卡片`, not raw chat logs.
+11. Include the exact copy-ready new-conversation prompt at the end.
+12. Run `scripts/check_handoff.py <handoff-file>` when local command execution is available.
+13. Final response must include:
    - the generated handoff file path
    - the Conversation Health score
    - `Next-task risk` only when applicable

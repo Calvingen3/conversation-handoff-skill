@@ -9,6 +9,7 @@ It is designed for users who keep one long conversation for a stable purpose, su
 - Scores conversation reliability with `Conversation Health: 0-100`.
 - Conversation Health is a heuristic reliability estimate based on conversation shape and task risk; it is not an exact token count, context-window measurement, model measurement, or guarantee.
 - Adds `Next-task risk` when the next task is known or when a long-task preflight check triggers the skill.
+- Pauses after the health report and asks for confirmation before generating a handoff file.
 - Creates a role-isolated handoff file under `handoff/<primary-role-slug>/`.
 - Preserves long-lived role assets: user preferences, common paths, sources, tools, stable workflows, and reusable experience cards.
 - Keeps the current task as `当前任务状态` instead of making it the handoff identity.

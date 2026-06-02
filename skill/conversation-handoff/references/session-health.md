@@ -21,6 +21,20 @@ Next-task risk: High
 
 If the user did not specify the next task, omit `Next-task risk`.
 
+## Confirmation Gate
+
+Health check is the first step. Handoff generation is a later step.
+
+After outputting `Conversation Health` and any applicable `Next-task risk`, stop and ask the user whether to continue. Do not create the handoff file, choose the final primary role, or write files in the same response as the first health check.
+
+Use a short confirmation prompt:
+
+```text
+是否继续生成 role-first handoff？
+```
+
+If the user says no, continue in the current conversation. If the user only asked for a health check, do not suggest that a file was created.
+
 ## Score Bands
 
 - `80-100`: 健康。可以继续。
@@ -68,6 +82,8 @@ Suggest handoff after the current small workflow completes when:
 - Health is below `80/100` and the next task sensitivity is `High`.
 - The user asks for handoff, context transfer, or a fresh conversation.
 - The user reports slowness, confusion, repeated compaction, or unreliable replies.
+
+When suggesting handoff, output the health report first and wait for confirmation before generating files.
 
 ## Do Not Interrupt
 
