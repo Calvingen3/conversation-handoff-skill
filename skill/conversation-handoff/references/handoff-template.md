@@ -5,10 +5,10 @@ Use this template for every `conversation-handoff` output.
 The handoff file must be written to:
 
 ```text
-handoff/{{WORKSTREAM_SLUG}}/{{DATE}}-{{WORKSTREAM_SLUG}}-handoff.md
+handoff/{{PRIMARY_ROLE_SLUG}}/{{DATE}}-{{PRIMARY_ROLE_SLUG}}-handoff.md
 ```
 
-Do not combine unrelated workstreams. Do not tell the next conversation to read all files under `handoff/`.
+Do not combine unrelated roles. Do not tell the next conversation to read all files under `handoff/`. Do not tell the next conversation to choose a handoff by time.
 
 Do not include secrets, `.env` values, tokens, cookies, private keys, or browser/session credentials.
 
@@ -19,13 +19,14 @@ Do not include secrets, `.env` values, tokens, cookies, private keys, or browser
 
 ## Handoff Identity
 
-- Workstream: {{WORKSTREAM_SLUG}}
+- Primary role: {{PRIMARY_ROLE_SLUG}}
+- Role description: {{ROLE_DESCRIPTION}}
 - Source conversation: {{SOURCE_CONVERSATION_OR_UNKNOWN}}
-- Target continuation: new conversation for {{WORKSTREAM_SLUG}} only
+- Target continuation: new conversation for {{PRIMARY_ROLE_SLUG}} only
 - Project root: {{PROJECT_ROOT}}
 - Created at: {{DATE}}
-- Scope: {{WORKSTREAM_SCOPE}}
-- Do not use for: {{UNRELATED_WORKSTREAMS}}
+- Scope: {{ROLE_SCOPE}}
+- Do not use for: {{DEVIATION_ROLES_OR_TOPICS}}
 
 ## 新对话使用方式
 
@@ -33,49 +34,47 @@ Do not include secrets, `.env` values, tokens, cookies, private keys, or browser
 
 ## 启动必读
 
-### 当前目标
+### 主 role
 
-{{CURRENT_GOAL}}
+{{PRIMARY_ROLE_SUMMARY}}
 
-### 当前进度
+### 用户长期偏好
 
-{{CURRENT_PROGRESS}}
+{{LONG_TERM_USER_PREFERENCES}}
 
-### 下一步
+### 常用路径、资料源和工具
 
-{{NEXT_ACTION}}
+{{COMMON_PATHS_SOURCES_AND_TOOLS}}
 
-### 必须知道的文件和路径
+### 稳定工作流程
 
-{{CRITICAL_FILES_AND_PATHS}}
+{{STABLE_WORKFLOWS}}
 
-### 用户关键偏好
+### 关键经验和避坑
 
-{{USER_PREFERENCES}}
+{{KEY_LESSONS_AND_PITFALLS}}
 
-### 重要结论
+### 当前任务状态
 
-{{CONFIRMED_DECISIONS}}
+{{CURRENT_TASK_STATE}}
 
 ### 当前边界
 
-{{BOUNDARIES}}
+{{CURRENT_BOUNDARIES}}
 
 ## 按需参考
 
-### 旧会话信息
+### 经验卡片
 
-{{SOURCE_CONVERSATION_DETAILS}}
+{{EXPERIENCE_CARDS}}
 
-只写简短来源标识或必要背景，不粘贴长 raw chat logs。
+### 已完成事项索引
 
-### 已完成事项
+{{COMPLETED_WORK_INDEX}}
 
-{{COMPLETED_WORK}}
+### 资料源索引
 
-### 关键决策
-
-{{DECISION_HISTORY}}
+{{SOURCE_INDEX}}
 
 ### 工具和环境状态
 
@@ -83,19 +82,11 @@ Do not include secrets, `.env` values, tokens, cookies, private keys, or browser
 
 ### 错误、卡点和解决办法
 
-{{ERRORS_AND_FIXES}}
+{{ERRORS_BLOCKERS_AND_FIXES}}
 
-### 相关文件清单
+### 偏离项/不要带入
 
-{{RELATED_FILES}}
-
-### 可检索关键词
-
-{{SEARCH_KEYWORDS}}
-
-### 不要带入的内容
-
-{{DO_NOT_CARRY_OVER}}
+{{DEVIATIONS_DO_NOT_CARRY_OVER}}
 
 ### 未验证事项和风险
 
@@ -104,20 +95,32 @@ Do not include secrets, `.env` values, tokens, cookies, private keys, or browser
 ## 建议新对话开场 Prompt
 
 ```text
-请接手当前项目中的 {{WORKSTREAM_SLUG}} 工作流。
+请接手当前项目中的 {{PRIMARY_ROLE_SLUG}} role。
 
 先读取这个文件：
-handoff/{{WORKSTREAM_SLUG}}/{{DATE}}-{{WORKSTREAM_SLUG}}-handoff.md
+handoff/{{PRIMARY_ROLE_SLUG}}/{{DATE}}-{{PRIMARY_ROLE_SLUG}}-handoff.md
 
-只读取“启动必读”部分，不要默认展开“按需参考”。只有当任务需要查历史原因、旧错误、文件来源或决策依据时，再读取“按需参考”。
+只读取“启动必读”部分，不要默认展开“按需参考”。只有当任务需要查历史原因、旧错误、资料来源、工具状态或决策依据时，再读取“按需参考”。
 
-本新对话只延续 {{WORKSTREAM_SLUG}} 工作流，不要读取 handoff/ 目录下其他工作流文件，也不要把其他不相关任务上下文混入本对话。
+本新对话只延续 {{PRIMARY_ROLE_SLUG}} 这个 primary role，不要读取 handoff/ 目录下其他 role 或 workstream 文件，也不要把偏离项混入本对话。
 ```
 ````
 
+## Experience Card Format
+
+Each experience card should use this shape:
+
+```text
+- 场景：...
+  有效做法：...
+  避坑：...
+  相关路径/命令/资料源：...
+  验证状态：已验证 / 部分验证 / 未验证 / 可能过期
+```
+
 ## Length Rule
 
-Keep `启动必读` focused. Target 800-1500 Chinese characters. If more context is useful but not required for the next first action, move it to `按需参考`.
+Keep `启动必读` focused. Target 1200-2200 Chinese characters. If it exceeds 2600 Chinese characters, move details to `按需参考`.
 
 ## Replacement Rule
 
