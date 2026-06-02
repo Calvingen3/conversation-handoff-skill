@@ -55,7 +55,8 @@ UNSAFE_INSTRUCTIONS = [
 ]
 
 NEGATION_PREFIX_RE = re.compile(
-    r"(?i)(?:^|\b)(?:do\s+not|don't|never|not|must\s+not)\b[^.\n]{0,40}$"
+    r"(?i)(?:^|\b)(?:do\s+not|don't|never|not|must\s+not)\b[^.\n。！？]{0,40}$"
+    r"|(?:^|[。！？；;\s])(?:不要|不得|禁止|不能|请勿|不应)[^.\n。！？]{0,40}$"
 )
 
 
