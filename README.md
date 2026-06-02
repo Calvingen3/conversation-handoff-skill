@@ -1,14 +1,17 @@
 # Conversation Handoff Skill
 
-Conversation Handoff is a portable agent skill for moving long or context-heavy AI conversations into a fresh conversation without losing the essential state of the active workstream.
+Conversation Handoff is a portable role-first agent skill for moving long or context-heavy AI conversations into a fresh conversation without losing the reusable state of the primary conversation role.
 
-It is designed for agents that can read local Markdown instructions, including Codex, Claude, OpenClaw, Hermes, and similar coding or automation agents.
+It is designed for users who keep one long conversation for a stable purpose, such as writing support, computer administration, business operations, or agent-tooling maintenance.
 
 ## What It Does
 
-- Creates a workstream-isolated handoff file under `handoff/<workstream-slug>/`.
-- Keeps the new conversation lightweight by separating `启动必读` from `按需参考`.
-- Prevents unrelated workstreams from being mixed together.
+- Scores conversation reliability with `Conversation Health: 0-100`.
+- Adds `Next-task risk` when the next task is known or when a long-task preflight check triggers the skill.
+- Creates a role-isolated handoff file under `handoff/<primary-role-slug>/`.
+- Preserves long-lived role assets: user preferences, common paths, sources, tools, stable workflows, and reusable experience cards.
+- Keeps the current task as `当前任务状态` instead of making it the handoff identity.
+- Prevents unrelated roles from being mixed together.
 - Produces a copy-ready first message for the new conversation.
 - Includes a dependency-free validation script for generated handoff files.
 
@@ -50,6 +53,19 @@ For other agents, see `adapters/`.
 
 If your agent does not support a skills directory, attach or reference `skill/conversation-handoff/SKILL.md` as the instruction file, and let it load files under `references/` only when needed.
 
+## Optional Global Instruction
+
+Installing the skill does not automatically update `AGENTS.md`, `CLAUDE.md`, or any other global instruction file. To make health checks trigger before long tasks, add a lightweight rule like this to your agent's global or project instructions:
+
+```md
+## Conversation Health
+
+- Before starting long tasks, high-complexity tasks, multi-file edits, long-form writing, publishing, migration, batch operations, or work requiring long continuous reasoning, first assess the current conversation health.
+- If the conversation is long, repeatedly compacted or resumed, mixed across multiple long-term roles, or the user reports slowness, confusion, or reduced reliability, use `conversation-handoff` for a Conversation Health Check.
+- When health is below `65/100`, warn that continuing may reduce task quality and recommend role-first handoff after the current small workflow.
+- When health is below `45/100` and the next task is complex, recommend handoff before starting.
+```
+
 ## Validate A Generated Handoff
 
 ```bash
@@ -60,4 +76,4 @@ The checker reports missing sections, unreplaced template variables, risky secre
 
 ## Core Rule
 
-Do not make the new conversation read every file under `handoff/`, and do not default to the newest handoff. Always pass the exact handoff path for the target workstream.
+Do not make the new conversation read every file under `handoff/`, and do not default to the newest handoff. Always pass the exact handoff path for the target role.

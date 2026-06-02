@@ -12,6 +12,10 @@ into the Hermes local skills directory.
 
 If local skills are not supported, use `skill/conversation-handoff/SKILL.md` as the instruction source and keep `references/` available for on-demand loading.
 
+## Long-task Preflight
+
+The skill can score health when it is invoked, but installing it alone may not make every long task trigger a health check. Add a lightweight global or project instruction if you want automatic checks before long tasks.
+
 ## Notes
 
 - Keep handoff generation project-local.
