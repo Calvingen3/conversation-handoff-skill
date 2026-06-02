@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate generated conversation handoff Markdown files."""
+"""Validate generated role-first conversation handoff Markdown files."""
 
 from __future__ import annotations
 
@@ -14,8 +14,24 @@ REQUIRED_SECTIONS = [
     "## Handoff Identity",
     "## 新对话使用方式",
     "## 启动必读",
+    "### 主 role",
+    "### 用户长期偏好",
+    "### 常用路径、资料源和工具",
+    "### 稳定工作流程",
+    "### 关键经验和避坑",
+    "### 当前任务状态",
+    "### 当前边界",
     "## 按需参考",
+    "### 经验卡片",
+    "### 偏离项/不要带入",
     "## 建议新对话开场 Prompt",
+]
+
+REQUIRED_IDENTITY_MARKERS = [
+    "- Primary role:",
+    "- Role description:",
+    "- Target continuation:",
+    "- Do not use for:",
 ]
 
 SECRET_PATTERNS = [
@@ -59,6 +75,10 @@ def check(path: Path, max_startup_chars: int) -> list[str]:
         if section not in text:
             errors.append(f"missing required section: {section}")
 
+    for marker in REQUIRED_IDENTITY_MARKERS:
+        if marker not in text:
+            errors.append(f"missing handoff identity marker: {marker}")
+
     placeholders = sorted(set(re.findall(r"\{\{[^}]+\}\}", text)))
     if placeholders:
         errors.append("unreplaced template variables: " + ", ".join(placeholders))
@@ -80,8 +100,10 @@ def check(path: Path, max_startup_chars: int) -> list[str]:
     prompt = section_between(text, "## 建议新对话开场 Prompt", "").strip()
     if prompt and "只读取“启动必读”部分" not in prompt:
         errors.append("new-conversation prompt must tell the next agent to read 启动必读 first")
-    if prompt and "不要读取 handoff/ 目录下其他工作流文件" not in prompt:
-        errors.append("new-conversation prompt must forbid reading other handoff workstreams")
+    if prompt and "primary role" not in prompt:
+        errors.append("new-conversation prompt must explicitly mention primary role")
+    if prompt and "不要读取 handoff/ 目录下其他 role" not in prompt:
+        errors.append("new-conversation prompt must forbid reading other handoff roles")
 
     return errors
 
@@ -89,7 +111,7 @@ def check(path: Path, max_startup_chars: int) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("handoff_file", type=Path)
-    parser.add_argument("--max-startup-chars", type=int, default=2000)
+    parser.add_argument("--max-startup-chars", type=int, default=2600)
     args = parser.parse_args()
 
     if not args.handoff_file.is_file():
