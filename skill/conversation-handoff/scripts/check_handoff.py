@@ -54,6 +54,8 @@ UNSAFE_INSTRUCTIONS = [
     r"最新\s*handoff",
 ]
 
+CLAUSE_DELIMITERS = "。！？；;."
+
 NEGATION_PREFIX_RE = re.compile(
     r"(?i)(?:^|\b)(?:do\s+not|don't|never|not|must\s+not)\b[^.\n。！？]{0,40}$"
     r"|(?:^|[。！？；;\s])(?:不要|不得|禁止|不能|请勿|不应)[^.\n。！？]{0,40}$"
@@ -91,7 +93,9 @@ def section_after_heading(text: str, heading: str) -> str:
 
 def line_is_negated_before_match(line: str, match_start: int) -> bool:
     prefix = line[:match_start]
-    return NEGATION_PREFIX_RE.search(prefix) is not None
+    last_delimiter = max(prefix.rfind(delimiter) for delimiter in CLAUSE_DELIMITERS)
+    clause_prefix = prefix[last_delimiter + 1 :]
+    return NEGATION_PREFIX_RE.search(clause_prefix) is not None
 
 
 def unsafe_instruction_found(text: str, pattern: str) -> bool:
