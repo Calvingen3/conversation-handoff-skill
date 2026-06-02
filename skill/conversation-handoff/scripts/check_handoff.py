@@ -36,9 +36,10 @@ REQUIRED_IDENTITY_MARKERS = [
 
 SECRET_PATTERNS = [
     r"(?i)\bapi[_-]?key\b\s*[:=]",
-    r"(?i)\btoken\b\s*[:=]",
-    r"(?i)\bcookie\b\s*[:=]",
+    r"(?i)\btokens?\b\s*[:=]",
+    r"(?i)\bcookies?\b\s*[:=]",
     r"(?i)\bpassword\b\s*[:=]",
+    r"(?i)\bprivate[ _-]?key\b\s*[:=]",
     r"(?i)\bsecret\b\s*[:=]",
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
     r"(?m)^\.env\b",
@@ -53,18 +54,52 @@ UNSAFE_INSTRUCTIONS = [
     r"最新\s*handoff",
 ]
 
+NEGATION_PREFIX_RE = re.compile(
+    r"(?i)(?:^|\b)(?:do\s+not|don't|never|not|must\s+not)\b[^.\n]{0,40}$"
+)
 
-def section_between(text: str, start: str, end: str) -> str:
-    start_index = text.find(start)
-    if start_index == -1:
+
+def heading_level(heading: str) -> int:
+    return len(heading) - len(heading.lstrip("#"))
+
+
+def heading_match(text: str, heading: str, start: int = 0) -> re.Match[str] | None:
+    pattern = re.compile(rf"^{re.escape(heading)}[ \t]*$", re.MULTILINE)
+    return pattern.search(text, start)
+
+
+def has_heading(text: str, heading: str) -> bool:
+    return heading_match(text, heading) is not None
+
+
+def section_after_heading(text: str, heading: str) -> str:
+    match = heading_match(text, heading)
+    if match is None:
         return ""
-    start_index += len(start)
-    if not end:
-        return text[start_index:]
-    end_index = text.find(end, start_index)
-    if end_index == -1:
-        return text[start_index:]
-    return text[start_index:end_index]
+
+    level = heading_level(heading)
+    next_heading = re.search(
+        rf"^#{{1,{level}}}\s+.+[ \t]*$",
+        text[match.end() :],
+        re.MULTILINE,
+    )
+    if next_heading is None:
+        return text[match.end() :]
+    return text[match.end() : match.end() + next_heading.start()]
+
+
+def line_is_negated_before_match(line: str, match_start: int) -> bool:
+    prefix = line[:match_start]
+    return NEGATION_PREFIX_RE.search(prefix) is not None
+
+
+def unsafe_instruction_found(text: str, pattern: str) -> bool:
+    regex = re.compile(pattern)
+    for line in text.splitlines():
+        for match in regex.finditer(line):
+            if not line_is_negated_before_match(line, match.start()):
+                return True
+    return False
 
 
 def check(path: Path, max_startup_chars: int) -> list[str]:
@@ -72,7 +107,7 @@ def check(path: Path, max_startup_chars: int) -> list[str]:
     errors: list[str] = []
 
     for section in REQUIRED_SECTIONS:
-        if section not in text:
+        if not has_heading(text, section):
             errors.append(f"missing required section: {section}")
 
     for marker in REQUIRED_IDENTITY_MARKERS:
@@ -88,21 +123,23 @@ def check(path: Path, max_startup_chars: int) -> list[str]:
             errors.append(f"possible secret pattern found: {pattern}")
 
     for pattern in UNSAFE_INSTRUCTIONS:
-        if re.search(pattern, text):
+        if unsafe_instruction_found(text, pattern):
             errors.append(f"unsafe handoff instruction found: {pattern}")
 
-    startup = section_between(text, "## 启动必读", "## 按需参考").strip()
+    startup = section_after_heading(text, "## 启动必读").strip()
     if startup and len(startup) > max_startup_chars:
         errors.append(
             f"启动必读 is too long: {len(startup)} chars > {max_startup_chars}"
         )
 
-    prompt = section_between(text, "## 建议新对话开场 Prompt", "").strip()
-    if prompt and "只读取“启动必读”部分" not in prompt:
+    prompt = section_after_heading(text, "## 建议新对话开场 Prompt").strip()
+    if not prompt:
+        errors.append("new-conversation prompt must not be empty")
+    if "只读取“启动必读”部分" not in prompt:
         errors.append("new-conversation prompt must tell the next agent to read 启动必读 first")
-    if prompt and "primary role" not in prompt:
+    if "primary role" not in prompt:
         errors.append("new-conversation prompt must explicitly mention primary role")
-    if prompt and "不要读取 handoff/ 目录下其他 role" not in prompt:
+    if "不要读取 handoff/ 目录下其他 role" not in prompt:
         errors.append("new-conversation prompt must forbid reading other handoff roles")
 
     return errors
